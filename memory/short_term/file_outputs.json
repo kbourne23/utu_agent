@@ -1,0 +1,21 @@
+{
+  "files": [
+    {
+      "path": "./test_results/analysis.csv",
+      "type": "csv",
+      "description": "Test analysis results",
+      "task_context": "Test Analysis Task",
+      "timestamp": "2025-09-23T14:54:45.839346",
+      "exists": false
+    },
+    {
+      "path": "./results/data_summary.csv",
+      "type": "csv",
+      "description": "Data summary",
+      "task_context": "Data Analysis",
+      "timestamp": "2025-09-23T14:54:45.894803",
+      "exists": false
+    }
+  ],
+  "last_updated": "2025-09-23T14:54:45.894803"
+}

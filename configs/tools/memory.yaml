@@ -1,0 +1,13 @@
+# @package _global_
+defaults:
+  - _self_
+
+toolkits:
+  memory:
+    type: memory
+    description: "Memory system for Orchestra Agent to prevent catastrophic failures. Provides short-term (real-time state) and long-term (historical summaries) memory."
+    
+    # Memory configuration
+    memory_dir: "./memory"  # Directory to store memory files
+    auto_record: true       # Automatically record task progress
+    max_history: 100        # Maximum number of historical sessions to keep

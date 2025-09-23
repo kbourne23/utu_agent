@@ -9,7 +9,8 @@ from .document_toolkit import DocumentToolkit
 from .file_edit_toolkit import FileEditToolkit
 from .github_toolkit import GitHubToolkit
 from .image_toolkit import ImageToolkit
-from .memory_toolkit import SimpleMemoryToolkit
+from .enhanced_memory_toolkit import EnhancedMemoryToolkit
+from .memory_toolkit import MemoryToolkit
 from .python_executor_toolkit import PythonExecutorToolkit
 from .search_toolkit import SearchToolkit
 from .serper_toolkit import SerperToolkit
@@ -37,7 +38,8 @@ TOOLKIT_MAP = {
     "serper": SerperToolkit,
     "sql_data": SQLDataToolkit,
     "tabular": TabularDataToolkit,
-    "memory_simple": SimpleMemoryToolkit,
+    "memory": MemoryToolkit,
+    "enhanced_memory": EnhancedMemoryToolkit,
 }
 
 

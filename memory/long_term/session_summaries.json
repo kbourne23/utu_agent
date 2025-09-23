@@ -1,0 +1,16 @@
+{
+  "sessions": [
+    {
+      "session_id": "test_session_001",
+      "query": "Test memory system functionality",
+      "summary": "Successfully tested all memory functions",
+      "duration_minutes": 2.5,
+      "tokens_used": 1500,
+      "files_generated": [
+        "./test_results/analysis.csv"
+      ],
+      "timestamp": "2025-09-23T14:54:45.874526"
+    }
+  ],
+  "last_updated": "2025-09-23T14:54:45.874526"
+}

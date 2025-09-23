@@ -1,0 +1,97 @@
+{
+  "session_id": "session_a8b2800701b049cc_1758615727",
+  "created_at": "2025-09-23T16:22:07.061837",
+  "last_updated": "2025-09-23T16:22:07.063736",
+  "user_query": "继续分析供应链数据的瓶颈问题",
+  "session_context": "恢复测试会话",
+  "status": "active",
+  "planning": {
+    "original_plan": [
+      {
+        "agent_name": "DataAnalysisAgent",
+        "task": "分析瓶颈",
+        "completed": false
+      }
+    ],
+    "current_step": 0,
+    "total_steps": 1,
+    "completed_tasks": [],
+    "current_task": "分析瓶颈",
+    "task_progress": {},
+    "last_updated": "2025-09-23T16:22:07.062738"
+  },
+  "conversation_history": [
+    {
+      "turn_id": "turn_0",
+      "timestamp": "2025-09-23T16:22:07.063736",
+      "turn_type": "analysis",
+      "agent_name": "DataAnalysisAgent",
+      "input_content": "分析供应链瓶颈",
+      "output_content": "发现物流环节存在延迟问题",
+      "tool_calls": [],
+      "files_generated": [
+        "./results/bottleneck_analysis.csv"
+      ],
+      "duration_seconds": 0
+    }
+  ],
+  "file_assets": [
+    {
+      "file_id": "file_0",
+      "file_path": "./results/bottleneck_analysis.csv",
+      "description": "Generated in turn_0",
+      "created_by": "turn_0",
+      "file_type": "csv",
+      "file_size": null,
+      "file_exists": false,
+      "created_at": "2025-09-23T16:22:07.063736",
+      "session_id": "session_a8b2800701b049cc_1758615727"
+    }
+  ],
+  "timeline": [
+    {
+      "timestamp": "2025-09-23T16:22:07.061837",
+      "event": "session_started",
+      "details": {
+        "query": "继续分析供应链数据的瓶颈问题",
+        "context": "恢复测试会话"
+      }
+    },
+    {
+      "timestamp": "2025-09-23T16:22:07.062738",
+      "event": "planning_updated",
+      "details": {
+        "step": 0,
+        "total": 1,
+        "current_task": "分析瓶颈",
+        "task_details": "开始瓶颈分析"
+      }
+    },
+    {
+      "timestamp": "2025-09-23T16:22:07.063736",
+      "event": "file_created",
+      "details": {
+        "file_path": "./results/bottleneck_analysis.csv",
+        "description": "Generated in turn_0",
+        "created_by": "turn_0",
+        "file_type": "csv"
+      }
+    },
+    {
+      "timestamp": "2025-09-23T16:22:07.063736",
+      "event": "conversation_turn",
+      "details": {
+        "turn_id": "turn_0",
+        "agent": "DataAnalysisAgent",
+        "type": "analysis",
+        "files_count": 1
+      }
+    }
+  ],
+  "recovery_history": [],
+  "metadata": {
+    "total_tokens_used": 0,
+    "total_duration_minutes": 0,
+    "interruption_count": 0
+  }
+}

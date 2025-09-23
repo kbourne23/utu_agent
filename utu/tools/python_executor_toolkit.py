@@ -32,6 +32,26 @@ if TYPE_CHECKING:
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
 
 
+def _fix_chinese_corrupted_code(code: str) -> str:
+    """
+    Emergency fix for Chinese character corruption in Python code.
+    Fixes common patterns like 'delivery极_delay_days' -> 'delivery_delay_days'
+    """
+    # Common corruption patterns and their fixes
+    corruption_fixes = {
+        r'delivery极_delay_days': 'delivery_delay_days',
+        r'alpha极': 'alpha',
+        r'[a-zA-Z_]+极([a-zA-Z_]+)': r'\1',  # Remove '极' character from variable names
+        r'[\u4e00-\u9fff]+': '',  # Remove any remaining Chinese characters
+    }
+    
+    fixed_code = code
+    for pattern, replacement in corruption_fixes.items():
+        fixed_code = re.sub(pattern, replacement, fixed_code)
+    
+    return fixed_code
+
+
 def _execute_python_code_sync(code: str, workdir: str):
     """
     Synchronous execution of Python code.
@@ -43,6 +63,9 @@ def _execute_python_code_sync(code: str, workdir: str):
         code_clean = code.strip()
         if code_clean.startswith("```python"):
             code_clean = code_clean.split("```python")[1].split("```")[0].strip()
+        
+        # Fix Chinese character corruption in variable names (emergency fix)
+        code_clean = _fix_chinese_corrupted_code(code_clean)
 
         # Create and change to working directory
         os.makedirs(workdir, exist_ok=True)

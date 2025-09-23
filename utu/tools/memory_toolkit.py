@@ -1,115 +1,257 @@
-"""
-@ii-agent/src/ii_agent/tools/memory/
-"""
+import json
+import os
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
-from typing import Literal
-
-from ..config import ToolkitConfig
-from ..utils import get_logger
 from .base import AsyncBaseToolkit, register_tool
 
-logger = get_logger(__name__)
 
-
-class SimpleMemoryToolkit(AsyncBaseToolkit):
-    """String-based memory tool for storing and modifying persistent text.
-
-    This tool maintains a single in-memory string that can be read,
-    replaced, or selectively edited using string replacement. It provides safety
-    warnings when overwriting content or when edit operations would affect
-    multiple occurrences.
+class MemoryToolkit(AsyncBaseToolkit):
     """
-
-    def __init__(self, config: ToolkitConfig = None) -> None:
-        super().__init__(config)
-        self.full_memory = ""
-
-    def _read_memory(self) -> str:
-        """Read the current memory contents."""
-        return self.full_memory
-
-    def _write_memory(self, content: str) -> str:
-        """Replace the entire memory with new content."""
-        if self.full_memory:
-            previous = self.full_memory
-            self.full_memory = content
-            return (
-                f"Warning: Overwriting existing content. Previous content was:\n{previous}\n\n"
-                "Memory has been updated successfully."
-            )
-        self.full_memory = content
-        return "Memory updated successfully."
-
-    def _edit_memory(self, old_string: str, new_string: str) -> str:
-        """Replace occurrences of old string with new string."""
-        if old_string not in self.full_memory:
-            return f"Error: '{old_string}' not found in memory."
-
-        old_memory = self.full_memory
-        count = old_memory.count(old_string)
-
-        if count > 1:
-            return (
-                f"Warning: Found {count} occurrences of '{old_string}'. "
-                "Please confirm which occurrence to replace or use more specific context."
-            )
-
-        self.full_memory = self.full_memory.replace(old_string, new_string)
-        return "Edited memory: 1 occurrence replaced."
+    Memory system for Orchestra Agent to prevent catastrophic failures.
+    Provides short-term (real-time state) and long-term (historical summaries) memory.
+    Non-intrusive design that doesn't interfere with main workflow.
+    """
+    
+    def __init__(self, memory_dir: str = "./memory"):
+        super().__init__()
+        self.memory_dir = Path(memory_dir)
+        self.memory_dir.mkdir(exist_ok=True)
+        
+        # Memory file paths
+        self.short_term_dir = self.memory_dir / "short_term"
+        self.long_term_dir = self.memory_dir / "long_term"
+        self.short_term_dir.mkdir(exist_ok=True)
+        self.long_term_dir.mkdir(exist_ok=True)
+        
+        # Short-term memory files
+        self.task_progress_file = self.short_term_dir / "current_task_progress.json"
+        self.file_outputs_file = self.short_term_dir / "file_outputs.json"
+        self.execution_state_file = self.short_term_dir / "execution_state.json"
+        
+        # Long-term memory files
+        self.session_summaries_file = self.long_term_dir / "session_summaries.json"
+        self.query_history_file = self.long_term_dir / "query_history.json"
+    
+    def _load_json(self, file_path: Path, default: Any = None) -> Any:
+        """Safely load JSON file with default fallback."""
+        try:
+            if file_path.exists():
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    return json.load(f)
+        except (json.JSONDecodeError, IOError):
+            pass
+        return default or {}
+    
+    def _save_json(self, file_path: Path, data: Any) -> bool:
+        """Safely save JSON file."""
+        try:
+            with open(file_path, 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            return True
+        except (IOError, TypeError):
+            return False
 
     @register_tool
-    async def simple_memory(
-        self, action: Literal["read", "write", "edit"], content: str = "", old_string: str = "", new_string: str = ""
-    ) -> str:
-        """Tool for managing persistent text memory with read, write and edit operations.
-
-        MEMORY STORAGE GUIDANCE:
-        Store information that needs to persist across agent interactions, including:
-        - User context: Requirements, goals, preferences, and clarifications
-        - Task state: Completed tasks, pending items, current progress
-        - Code context: File paths, function signatures, data structures, dependencies
-        - Research findings: Key facts, sources, URLs, and reference materials
-        - Configuration: Settings, parameters, and environment details
-        - Cross-session continuity: Information needed for future interactions
-
-        OPERATIONS:
-        - Read: Retrieves full memory contents as a string
-        - Write: Replaces entire memory (warns when overwriting existing data)
-        - Edit: Performs targeted string replacement (warns on multiple matches)
-
-        Use structured formats (JSON, YAML, or clear sections) for complex data.
-        Prioritize information that would be expensive to regenerate or re-research.
-
+    async def record_task_progress(self, 
+                                 task_name: str, 
+                                 status: str, 
+                                 details: str = "",
+                                 files_generated: List[str] = None) -> str:
+        """
+        Record current task progress in short-term memory.
+        
         Args:
-            action (Literal["read", "write", "edit"]: The action to perform on the memory.
-            content (str, optional): The content to write to the memory. Defaults to "".
-            old_string (str, optional): The string to replace in the memory. Defaults to "".
-            new_string (str, optional): The string to replace the old string with in the memory. Defaults to "".
+            task_name: Name of the current task
+            status: Task status (started, in_progress, completed, failed)
+            details: Additional details about the task
+            files_generated: List of files generated by this task
         """
-        if action == "read":
-            result = self._read_memory()
-        elif action == "write":
-            result = self._write_memory(content)
-        elif action == "edit":
-            result = self._edit_memory(old_string, new_string)
-        else:
-            result = f"Error: Unknown action '{action}'. Valid actions are read, write, edit."
-        return result
+        timestamp = datetime.now().isoformat()
+        
+        progress_data = self._load_json(self.task_progress_file, {})
+        
+        # Update current task
+        progress_data['current_task'] = {
+            'name': task_name,
+            'status': status,
+            'details': details,
+            'files_generated': files_generated or [],
+            'timestamp': timestamp
+        }
+        
+        # Add to task history
+        if 'task_history' not in progress_data:
+            progress_data['task_history'] = []
+            
+        progress_data['task_history'].append({
+            'name': task_name,
+            'status': status,
+            'details': details,
+            'files_generated': files_generated or [],
+            'timestamp': timestamp
+        })
+        
+        success = self._save_json(self.task_progress_file, progress_data)
+        return f"Task progress recorded: {task_name} - {status}" if success else "Failed to record task progress"
 
-
-class CompactifyMemoryToolkit(AsyncBaseToolkit):
-    """Memory compactification tool that works with any context manager type.
-
-    Applies the context manager's truncation strategy to compress the conversation history.
-    This tool adapts to different context management approaches (summarization, simple truncation, etc.).
-    """
-
-    async def compactify_memory(
-        self,
-    ) -> str:
-        """Compactifies the conversation memory using the configured context management strategy.
-        Use this tool when the conversation is long and you need to free up context space.
-        Helps maintain conversation continuity while staying within token limits.
+    @register_tool
+    async def record_file_output(self, 
+                               file_path: str, 
+                               file_type: str, 
+                               description: str = "",
+                               task_context: str = "") -> str:
         """
-        raise NotImplementedError
-        return "Memory compactified."
+        Record file outputs in short-term memory.
+        
+        Args:
+            file_path: Path to the generated file
+            file_type: Type of file (csv, png, json, etc.)
+            description: Description of file contents
+            task_context: Which task generated this file
+        """
+        timestamp = datetime.now().isoformat()
+        
+        outputs_data = self._load_json(self.file_outputs_file, {'files': []})
+        
+        file_record = {
+            'path': file_path,
+            'type': file_type,
+            'description': description,
+            'task_context': task_context,
+            'timestamp': timestamp,
+            'exists': os.path.exists(file_path)
+        }
+        
+        outputs_data['files'].append(file_record)
+        outputs_data['last_updated'] = timestamp
+        
+        success = self._save_json(self.file_outputs_file, outputs_data)
+        return f"File output recorded: {file_path}" if success else "Failed to record file output"
+
+    @register_tool
+    async def save_execution_state(self, 
+                                 current_step: int, 
+                                 total_steps: int, 
+                                 agent_name: str, 
+                                 context: Dict[str, Any] = None) -> str:
+        """
+        Save current execution state for recovery purposes.
+        
+        Args:
+            current_step: Current step number in the workflow
+            total_steps: Total number of steps
+            agent_name: Name of currently executing agent
+            context: Additional context information
+        """
+        timestamp = datetime.now().isoformat()
+        
+        state_data = {
+            'current_step': current_step,
+            'total_steps': total_steps,
+            'agent_name': agent_name,
+            'context': context or {},
+            'timestamp': timestamp,
+            'progress_percentage': (current_step / total_steps) * 100 if total_steps > 0 else 0
+        }
+        
+        success = self._save_json(self.execution_state_file, state_data)
+        return f"Execution state saved: Step {current_step}/{total_steps}" if success else "Failed to save execution state"
+
+    @register_tool
+    async def get_short_term_memory(self) -> str:
+        """
+        Get all short-term memory for recovery purposes.
+        Returns formatted string suitable for sending to LLM.
+        """
+        task_progress = self._load_json(self.task_progress_file, {})
+        file_outputs = self._load_json(self.file_outputs_file, {})
+        execution_state = self._load_json(self.execution_state_file, {})
+        
+        memory_summary = {
+            'task_progress': task_progress,
+            'file_outputs': file_outputs,
+            'execution_state': execution_state
+        }
+        
+        return f"""
+**SHORT-TERM MEMORY RECOVERY DATA**
+
+**Current Task Progress:**
+{json.dumps(task_progress, ensure_ascii=False, indent=2)}
+
+**Generated Files:**
+{json.dumps(file_outputs, ensure_ascii=False, indent=2)}
+
+**Execution State:**
+{json.dumps(execution_state, ensure_ascii=False, indent=2)}
+
+Use this information to continue from where you left off.
+"""
+
+    @register_tool
+    async def save_session_summary(self, 
+                                 session_id: str, 
+                                 query: str, 
+                                 summary: str, 
+                                 duration_minutes: float = 0,
+                                 tokens_used: int = 0,
+                                 files_generated: List[str] = None) -> str:
+        """
+        Save session summary to long-term memory.
+        
+        Args:
+            session_id: Unique identifier for this session
+            query: Original user query
+            summary: Summary of what was accomplished
+            duration_minutes: How long the session took
+            tokens_used: Number of tokens consumed
+            files_generated: List of files generated in this session
+        """
+        timestamp = datetime.now().isoformat()
+        
+        summaries_data = self._load_json(self.session_summaries_file, {'sessions': []})
+        
+        session_record = {
+            'session_id': session_id,
+            'query': query,
+            'summary': summary,
+            'duration_minutes': duration_minutes,
+            'tokens_used': tokens_used,
+            'files_generated': files_generated or [],
+            'timestamp': timestamp
+        }
+        
+        summaries_data['sessions'].append(session_record)
+        summaries_data['last_updated'] = timestamp
+        
+        success = self._save_json(self.session_summaries_file, summaries_data)
+        return f"Session summary saved: {session_id}" if success else "Failed to save session summary"
+
+    @register_tool
+    async def clear_short_term_memory(self) -> str:
+        """
+        Clear short-term memory (use when starting a new session).
+        """
+        try:
+            for file_path in [self.task_progress_file, self.file_outputs_file, self.execution_state_file]:
+                if file_path.exists():
+                    file_path.unlink()
+            return "Short-term memory cleared successfully"
+        except Exception as e:
+            return f"Failed to clear short-term memory: {str(e)}"
+
+    @register_tool
+    async def get_recent_sessions(self, limit: int = 5) -> str:
+        """
+        Get recent session summaries from long-term memory.
+        """
+        summaries_data = self._load_json(self.session_summaries_file, {'sessions': []})
+        recent_sessions = summaries_data['sessions'][-limit:]
+        
+        return f"""
+**RECENT SESSION HISTORY**
+
+{json.dumps(recent_sessions, ensure_ascii=False, indent=2)}
+"""
