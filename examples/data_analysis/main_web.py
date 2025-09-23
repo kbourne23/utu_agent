@@ -19,8 +19,8 @@ def main():
     runner.set_planner(planner)
 
     # Run the agent with a sample question
-    # Data will be loaded from examples/data_analysis/data/cat_breeds_clean.csv
-    question = "请分析猫品种数据，提取有价值的信息。"
+    # Data will be loaded from SQLite database with supply chain data
+    question = "请问有多少项目编码？"
     ui = WebUIChatbot(runner, example_query=question)
 
     ui.launch(port=env_and_args.port, ip=env_and_args.ip, autoload=env_and_args.autoload)

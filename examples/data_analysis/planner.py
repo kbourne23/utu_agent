@@ -53,8 +53,35 @@ class DAPlannerAgent(PlannerAgent):
                 except Exception:
                     pass  # Skip if can't read
 
+        # Load field definitions
+        field_def_path = pathlib.Path(__file__).parent / "data" / "supply-chain-field-definition.json"
+        field_definitions = ""
+        if field_def_path.exists():
+            try:
+                import json
+                with open(field_def_path, 'r', encoding='utf-8') as f:
+                    field_data = json.load(f)
+                field_definitions = f"""
+
+**数据字段定义 (Field Definitions):**
+表名: {field_data.get('table_name', 'supply_chain')}
+描述: {field_data.get('description', '供应链执行数据宽表')}
+
+主要字段分类:
+"""
+                for category in field_data.get('fields', []):
+                    field_definitions += f"- {category['category']}:\n"
+                    for field in category.get('fields', []):
+                        field_definitions += f"  • {field['name']}: {field['description']} ({field['type']})\n"
+                        if 'enum' in field:
+                            field_definitions += f"    枚举值: {', '.join(field['enum'])}\n"
+                        if 'example' in field:
+                            field_definitions += f"    示例: {field['example']}\n"
+            except Exception as e:
+                field_definitions = f"\n**字段定义加载失败: {e}**"
+
         # Add SQL capabilities information
-        sql_info = """
+        sql_info = f"""
 **SQLite Database Capabilities Available (via MCP):**
 - `read_query`: Execute SQL SELECT queries and get results
 - `list_tables`: List all available tables in the database
@@ -66,7 +93,8 @@ class DAPlannerAgent(PlannerAgent):
 - Both tools can work together: query data with SQL, analyze with Python
 
 **Database Status:**
-- The database is pre-loaded with cat breeds data in the `cat_breeds` table
+- The database is pre-loaded with supply chain data in the `supply_chain` table
+- Contains 1000 records of complete supply chain execution data
 - No additional data loading is required
 - You can immediately start querying the existing data
 
@@ -75,6 +103,7 @@ class DAPlannerAgent(PlannerAgent):
 2. Use `describe_table` to understand table structure
 3. Use `read_query` for data filtering, aggregation, and analysis
 4. Use Python analysis for statistical modeling, visualizations, and complex transformations
+{field_definitions}
 """
         info_str += sql_info
 

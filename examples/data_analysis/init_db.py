@@ -8,13 +8,13 @@ import pandas as pd
 import pathlib
 
 def init_database():
-    """Initialize the SQLite database with cat breeds data"""
+    """Initialize the SQLite database with supply chain data"""
 
     # Database path
-    db_path = pathlib.Path(__file__).parent / "db" / "cat_breeds.db"
+    db_path = pathlib.Path(__file__).parent / "db" / "supply_chain.db"
 
     # CSV path
-    csv_path = pathlib.Path(__file__).parent / "data" / "cat_breeds_clean.csv"
+    csv_path = pathlib.Path(__file__).parent / "data" / "supply-chain.csv"
 
     if not csv_path.exists():
         print(f"CSV file not found: {csv_path}")
@@ -25,15 +25,15 @@ def init_database():
 
     # Read CSV and load to database
     df = pd.read_csv(csv_path)
-    df.to_sql("cat_breeds", conn, if_exists="replace", index=False)
+    df.to_sql("supply_chain", conn, if_exists="replace", index=False)
 
     print(f"Database initialized at: {db_path}")
-    print(f"Loaded {len(df)} records into 'cat_breeds' table")
+    print(f"Loaded {len(df)} records into 'supply_chain' table")
     print(f"Columns: {list(df.columns)}")
 
     # Verify data
     cursor = conn.cursor()
-    cursor.execute("SELECT COUNT(*) FROM cat_breeds")
+    cursor.execute("SELECT COUNT(*) FROM supply_chain")
     count = cursor.fetchone()[0]
     print(f"Total records in database: {count}")
 

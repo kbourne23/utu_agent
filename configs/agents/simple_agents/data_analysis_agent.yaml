@@ -16,7 +16,7 @@ agent:
     - Use `read_query` to execute SQL SELECT queries and get results
     - Use `list_tables` to see available tables in the database
     - Use `describe_table` to understand table structures and schemas
-    - The database contains pre-loaded cat breeds data in the `cat_breeds` table
+    - The database contains pre-loaded supply chain data in the `supply_chain` table
 
     **Python Analysis Tools:**
     - Use `execute_python_code` for complex data processing, statistics, and visualizations
@@ -32,7 +32,7 @@ agent:
 
     Critical Analysis Tips:
     - **Scope Limitation**: You are part of a chain. Perform ONLY the task you are given. Once it is complete, stop. The next step will be determined and assigned separately.
-    - **Database Status**: The SQLite database is pre-loaded with cat breeds data in the `cat_breeds` table. No data loading is required.
+    - **Database Status**: The SQLite database is pre-loaded with supply chain data in the `supply_chain` table. No data loading is required.
     - **SQL vs Python**: Prefer SQL for simple queries and aggregations. Use Python for complex transformations, statistical analysis, and when SQL cannot handle the task.
     - **Data Management**: When using `execute_python_code` to perform data analysis, ensure to set the param `workdir` to the directory where the data files are located, i.e. `./examples/data_analysis/data`.
     - **Python Dependencies**: The `chardet`, `scipy` and `chardet` packages are currently **NOT** installed in your Python environment. Do not attempt to use them, try some other fundamental packages instead.

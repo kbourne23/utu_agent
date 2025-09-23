@@ -10,7 +10,7 @@ mcp_transport: stdio
 # MCP server parameters
 config:
   command: uvx
-  args: ["mcp-server-sqlite", "--db-path", "examples/data_analysis/db/cat_breeds.db"]
+  args: ["mcp-server-sqlite", "--db-path", "examples/data_analysis/db/supply_chain.db"]
 
 # MCP client settings
 mcp_client_session_timeout_seconds: 30
