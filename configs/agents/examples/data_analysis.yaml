@@ -2,7 +2,6 @@
 defaults:
   - /model/base@planner_model
   - /model/base@reporter_model
-  - /agents/simple_agents/search_agent@workers.SearchAgent
   - /agents/simple_agents/data_analysis_agent@workers.DataAnalysisAgent
   - /agents/simple_agents/analysis_agent@workers.AnalysisAgent
   - _self_
@@ -21,13 +20,9 @@ reporter_model:
     base_url: ${oc.env:UTU_LLM_BASE_URL}
 
 workers_info:
-  - name: SearchAgent
-    desc: information retrieval and data collection.
-    strengths: Web search, information retrieval, research material collection, API data fetching
-    weaknesses: No access to private databases, retrieval only (no content creation/modification)
   - name: DataAnalysisAgent
-    desc: explore and analyze data, return the analysis
-    strengths: Exploring and analyzing tabular data files (CSV, Excel, etc.), performing automated field extraction, statistical analysis, pattern discovery, and generating data insights
+    desc: explore and analyze data using both SQL queries and Python analysis, return the analysis
+    strengths: Exploring and analyzing tabular data files (CSV, Excel, etc.) using SQL queries for efficient data retrieval and Python for complex analysis, performing automated field extraction, statistical analysis, pattern discovery, and generating data insights
     weaknesses: Only works with structured tabular data with clear file paths. Cannot perform complex machine learning modeling.
   - name: AnalysisAgent
     desc: integrate data analysis insights and external information to generate detailed structured reports

@@ -15,6 +15,7 @@ from utu.utils import EnvUtils
 from .common import (
     Event,
     ExampleContent,
+    TextDeltaContent,
     UserRequest,
     handle_new_agent,
     handle_orchestra_events,
@@ -47,21 +48,41 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
     async def on_message(self, message: str):
         try:
             data = json.loads(message)
-            user_request = UserRequest(**data)
-            if user_request.type == "query":
-                try:
-                    content = user_request.content
-                    # check query not empty
-                    if content.query.strip() == "":
-                        raise ValueError("Query cannot be empty")
+            print(f"DEBUG: Raw message data: {data}")
 
-                    # print(f"Received query: {query.query}")
-                    # Echo back the query in the response
+            # Manual parsing for query type
+            if data.get("type") == "query":
+                try:
+                    # Check both formats: new format with content, and old format with direct query
+                    query_text = None
+
+                    # Try new format first
+                    content_data = data.get("content")
+                    if content_data and isinstance(content_data, dict) and "query" in content_data:
+                        query_text = content_data["query"].strip()
+                    # Try old format
+                    elif "query" in data:
+                        query_text = data["query"].strip()
+
+                    print(f"DEBUG: Extracted query text: '{query_text}'")
+
+                    if query_text is None or query_text == "":
+                        # Send a friendly message for empty queries
+                        event_to_send = Event(type="raw", data=TextDeltaContent(
+                            type="text",
+                            delta="Please enter a question to get started with data analysis.",
+                            inprogress=False
+                        ))
+                        await self.send_event(event_to_send)
+                        event_to_send = Event(type="finish")
+                        await self.send_event(event_to_send)
+                        return
+
+                    # Process the query
                     if isinstance(self.agent, OrchestraAgent):
-                        stream = self.agent.run_streamed(content.query)
+                        stream = self.agent.run_streamed(query_text)
                     elif isinstance(self.agent, SimpleAgent):
-                        self.agent.input_items.append({"role": "user", "content": content.query})
-                        # print in red color
+                        self.agent.input_items.append({"role": "user", "content": query_text})
                         print(f"\033[91mInput items: {self.agent.input_items}\033[0m")
                         stream = self.agent.run_streamed(self.agent.input_items)
                     else:
@@ -81,35 +102,62 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
                         else:
                             pass
                         if event_to_send:
-                            # print(f"Sending event: {asdict(event_to_send)}")
                             await self.send_event(event_to_send)
-                    else:
-                        pass
+
                     event_to_send = Event(type="finish")
-                    # self.write_message(asdict(event_to_send))
                     await self.send_event(event_to_send)
                     if isinstance(self.agent, SimpleAgent):
                         input_list = stream.to_input_list()
                         self.agent.input_items = input_list
-                        # print in red
                         print(f"\033[91mInput list: {input_list}\033[0m")
                         self.agent.current_agent = stream.last_agent
-                except TypeError as e:
-                    print(f"Invalid query format: {e}")
-                    # stack trace
-                    print(traceback.format_exc())
-                    self.close(1002, "Invalid query format")
+                except Exception as e:
+                    print(f"Error processing query: {e}")
+                    traceback.print_exc()
+                    event_to_send = Event(type="raw", data=TextDeltaContent(
+                        type="text",
+                        delta=f"Error processing query: {str(e)}",
+                        inprogress=False
+                    ))
+                    await self.send_event(event_to_send)
+                    event_to_send = Event(type="finish")
+                    await self.send_event(event_to_send)
+                except Exception as e:
+                    print(f"Error processing query: {e}")
+                    traceback.print_exc()
+                    event_to_send = Event(type="raw", data=TextDeltaContent(
+                        type="text",
+                        delta=f"Error processing query: {str(e)}",
+                        inprogress=False
+                    ))
+                    await self.send_event(event_to_send)
+                    event_to_send = Event(type="finish")
+                    await self.send_event(event_to_send)
             else:
-                # print(f"Unhandled message type: {data.get('type')}")
-                # self.close(1002, "Unhandled message type")
-                pass
+                # Handle other message types using the original UserRequest parsing
+                try:
+                    user_request = UserRequest(**data)
+                    if user_request.type == "list_agents":
+                        # Handle list_agents request
+                        pass  # Add your logic here
+                    elif user_request.type == "switch_agent":
+                        # Handle switch_agent request
+                        pass  # Add your logic here
+                    elif user_request.type == "answer":
+                        # Handle answer request
+                        pass  # Add your logic here
+                    elif user_request.type == "gen_agent":
+                        # Handle gen_agent request
+                        pass  # Add your logic here
+                except Exception as e:
+                    print(f"Error processing message type {data.get('type')}: {e}")
+                    self.close(1002, f"Error processing message: {str(e)}")
         except json.JSONDecodeError:
-            # print(f"Invalid JSON received: {message}")
+            print(f"Invalid JSON received: {message}")
             self.close(1002, "Invalid JSON received")
         except Exception as e:
             print(f"Error processing message: {str(e)}")
-            # stack trace
-            print(traceback.format_exc())
+            traceback.print_exc()
             self.close(1002, "Error processing message")
 
     def on_close(self):

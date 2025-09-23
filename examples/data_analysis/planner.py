@@ -30,13 +30,54 @@ class DAPlannerAgent(PlannerAgent):
         return self.output_parser.parse(response)
 
     async def _get_background_info(self, task_recorder: OrchestraTaskRecorder) -> str:
-        """Get tabular column information for the task recorder."""
-        data_analysis_tool = TabularDataToolkit()
-        file_path = self._extract_file_path(task_recorder.task)
-        if not file_path:
-            return ""
-        columns_info = await data_analysis_tool.get_column_info(file_path)
-        info_str = f"Data columns of `{file_path}`:\n{columns_info}" if columns_info else ""
+        """Get SQL capabilities and data loading information for the task recorder."""
+        info_str = ""
+
+        # Check for available CSV files in the data directory
+        data_dir = pathlib.Path(__file__).parent / "data"
+        if data_dir.exists():
+            csv_files = list(data_dir.glob("*.csv"))
+            if csv_files:
+                info_str += f"Available data directory: `{data_dir}`\n"
+                info_str += "Found CSV files:\n"
+                for csv_file in csv_files:
+                    info_str += f"- `{csv_file.name}`\n"
+
+                # Try to get column info from the first CSV file as an example
+                try:
+                    data_analysis_tool = TabularDataToolkit()
+                    first_csv = csv_files[0]
+                    columns_info = await data_analysis_tool.get_column_info(str(first_csv))
+                    if columns_info:
+                        info_str += f"\nExample data structure (from {first_csv.name}):\n{columns_info}\n"
+                except Exception:
+                    pass  # Skip if can't read
+
+        # Add SQL capabilities information
+        sql_info = """
+**SQLite Database Capabilities Available (via MCP):**
+- `read_query`: Execute SQL SELECT queries and get results
+- `list_tables`: List all available tables in the database
+- `describe_table`: Get detailed table structure and schema information
+
+**Data Analysis Tools Available:**
+- SQLite queries for efficient data retrieval and aggregation
+- Python code execution for complex analysis and transformations
+- Both tools can work together: query data with SQL, analyze with Python
+
+**Database Status:**
+- The database is pre-loaded with cat breeds data in the `cat_breeds` table
+- No additional data loading is required
+- You can immediately start querying the existing data
+
+**Recommended Approach:**
+1. Use `list_tables` to confirm available tables
+2. Use `describe_table` to understand table structure
+3. Use `read_query` for data filtering, aggregation, and analysis
+4. Use Python analysis for statistical modeling, visualizations, and complex transformations
+"""
+        info_str += sql_info
+
         info_str += (
             "\n**Note**: These background information is invisible to other agents, "
             "but can help you to make better plan. So your plan should be based on the assumption "

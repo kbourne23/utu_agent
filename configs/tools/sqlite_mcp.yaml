@@ -1,0 +1,16 @@
+# @package _global_
+defaults:
+  - _self_
+
+# SQLite MCP Server Configuration
+name: sqlite_mcp
+mode: mcp
+mcp_transport: stdio
+
+# MCP server parameters
+config:
+  command: uvx
+  args: ["mcp-server-sqlite", "--db-path", "examples/data_analysis/db/cat_breeds.db"]
+
+# MCP client settings
+mcp_client_session_timeout_seconds: 30

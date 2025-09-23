@@ -134,6 +134,17 @@ class UserRequest(BaseModel):
     type: Literal["query", "list_agents", "switch_agent", "answer", "gen_agent"]
     content: UserQuery | SwitchAgentRequest | UserAnswer | None = None
 
+    def __init__(self, **data):
+        super().__init__(**data)
+        # Post-process content based on type
+        if self.type == "query" and isinstance(self.content, dict):
+            self.content = UserQuery(**self.content)
+        elif self.type == "switch_agent" and isinstance(self.content, dict):
+            self.content = SwitchAgentRequest(**self.content)
+        elif self.type == "answer" and isinstance(self.content, dict):
+            self.content = UserAnswer(**self.content)
+        # list_agents and gen_agent have content = None
+
 
 async def handle_raw_stream_events(event: ag.RawResponsesStreamEvent) -> Event | None:
     def _send_delta(

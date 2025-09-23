@@ -1,0 +1,21 @@
+# @package _global_
+defaults:
+  - /model/base@config_llm
+  - _self_
+
+# SQL Data Toolkit Configuration
+name: sql_data
+mode: builtin
+
+# Database configuration
+config:
+  # Default database path (can be overridden)
+  db_path: ":memory:"  # Use in-memory SQLite by default
+
+  # LLM configuration for query analysis (optional)
+  # config_llm:
+  #   model_provider:
+  #     type: ${oc.env:UTU_LLM_TYPE}
+  #     model: ${oc.env:UTU_LLM_MODEL}
+  #     api_key: ${oc.env:UTU_LLM_API_KEY}
+  #     base_url: ${oc.env:UTU_LLM_BASE_URL}

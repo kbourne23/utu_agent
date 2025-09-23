@@ -19,10 +19,8 @@ def main():
     runner.set_planner(planner)
 
     # Run the agent with a sample question
-    # data from https://www.kaggle.com/datasets/joannanplkrk/its-raining-cats
-    fn = pathlib.Path(__file__).parent / "data" / "cat_breeds_clean.csv"
-
-    question = f"请分析位于`{fn}`的猫品种数据，提取有价值的信息。"
+    # Data will be loaded from examples/data_analysis/data/cat_breeds_clean.csv
+    question = "请分析猫品种数据，提取有价值的信息。"
     ui = WebUIChatbot(runner, example_query=question)
 
     ui.launch(port=env_and_args.port, ip=env_and_args.ip, autoload=env_and_args.autoload)

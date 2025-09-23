@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.13'",
@@ -1728,6 +1728,24 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/4d/19/9955e2df5384ff5dd25d38f8e88aaf89d2d3d9d39f27e7383eaf0b293836/mcp-1.12.3.tar.gz", hash = "sha256:ab2e05f5e5c13e1dc90a4a9ef23ac500a6121362a564447855ef0ab643a99fed", size = 427203, upload-time = "2025-07-31T18:36:36.795Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8f/8b/0be74e3308a486f1d127f3f6767de5f9f76454c9b4183210c61cc50999b6/mcp-1.12.3-py3-none-any.whl", hash = "sha256:5483345bf39033b858920a5b6348a303acacf45b23936972160ff152107b850e", size = 158810, upload-time = "2025-07-31T18:36:34.915Z" },
+]
+
+[package.optional-dependencies]
+cli = [
+    { name = "python-dotenv" },
+    { name = "typer" },
+]
+
+[[package]]
+name = "mcp-server-sqlite"
+version = "2025.4.25"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "mcp", extra = ["cli"] },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e4/59/8b9ceea660cf973429c3fc3b8f1ea91c77790b934b098c2b78b152c598a7/mcp_server_sqlite-2025.4.25.tar.gz", hash = "sha256:5c396211adb90595d06a505ac836657fc76ee4439e132acdf65caf21b4a8de42", size = 25783, upload-time = "2025-04-25T08:27:29.192Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fc/f3/dbffd53873eafd8773e289fdd0cb96dc4f793071973df07e79a4e9bae425/mcp_server_sqlite-2025.4.25-py3-none-any.whl", hash = "sha256:5ba5706aa29d249a3cde8226577e021c07792d3198e9db40fd005578d2a0801d", size = 9618, upload-time = "2025-04-25T08:27:27.459Z" },
 ]
 
 [[package]]
@@ -4245,6 +4263,7 @@ dependencies = [
     { name = "jinja2" },
     { name = "matplotlib" },
     { name = "mcp" },
+    { name = "mcp-server-sqlite" },
     { name = "openai" },
     { name = "openai-agents" },
     { name = "openinference-instrumentation-openai" },
@@ -4326,6 +4345,7 @@ requires-dist = [
     { name = "litellm", marker = "extra == 'litllm'", specifier = ">=1.77.0" },
     { name = "matplotlib", specifier = ">=3.10.3" },
     { name = "mcp", specifier = ">=1.12.3" },
+    { name = "mcp-server-sqlite", specifier = ">=2025.4.25" },
     { name = "openai", specifier = "==1.99.6" },
     { name = "openai-agents", specifier = "==0.2.8" },
     { name = "openinference-instrumentation-openai", specifier = ">=0.1.30" },
