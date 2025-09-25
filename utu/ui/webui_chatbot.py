@@ -169,13 +169,37 @@ class WebUIChatbot:
     def __init__(self, agent: SimpleAgent | OrchestraAgent, example_query: str = ""):
         self.agent = agent
         self.example_query = example_query
-        # hack
-        with resources.as_file(resources.files("utu_agent_ui.static").joinpath("index.html")) as static_dir:
-            self.static_path = str(static_dir).replace("index.html", "")
+        # Use local frontend dist directory directly - fuck the packaging system!
+        import pathlib
+        frontend_dir = pathlib.Path(__file__).parent / "frontend" / "dist"
+        self.static_path = str(frontend_dir.absolute())
+        print(f"DEBUG: Using static path: {self.static_path}")
+        
+        # Verify the directory exists and has files
+        import os
+        if os.path.exists(self.static_path):
+            files = os.listdir(self.static_path)
+            print(f"DEBUG: Files in static dir: {files}")
+        else:
+            print(f"DEBUG: Static path does not exist: {self.static_path}")
 
     def make_app(self, autoload: bool | None = None) -> tornado.web.Application:
         if autoload is None:
             autoload = EnvUtils.get_env("UTU_WEBUI_AUTOLOAD", "false") == "true"
+        
+        # Custom StaticFileHandler to set correct MIME types
+        class CustomStaticFileHandler(tornado.web.StaticFileHandler):
+            def get_content_type(self):
+                content_type = super().get_content_type()
+                # Fix MIME types for JavaScript modules
+                if self.path.endswith('.js'):
+                    return 'application/javascript'
+                elif self.path.endswith('.mjs'):
+                    return 'application/javascript'
+                elif self.path.endswith('.css'):
+                    return 'text/css'
+                return content_type
+        
         return tornado.web.Application(
             [
                 (r"/ws", WebSocketHandler, {"agent": self.agent, "example_query": self.example_query}),
@@ -186,7 +210,7 @@ class WebUIChatbot:
                 ),
                 (
                     r"/(.*)",
-                    tornado.web.StaticFileHandler,
+                    CustomStaticFileHandler,
                     {"path": self.static_path, "default_filename": "index.html"},
                 ),
             ],
